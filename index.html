@@ -1,0 +1,470 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  User, 
+  BookOpen, 
+  Palette, 
+  MessageCircle, 
+  Instagram, 
+  Mail, 
+  Phone, 
+  Award, 
+  Users, 
+  Star, 
+  Music, 
+  Sparkles,
+  Send,
+  Loader2,
+  RefreshCw
+} from 'lucide-react';
+
+const App = () => {
+  const [activeSection, setActiveSection] = useState('home');
+  const [isScrolled, setIsScrolled] = useState(false);
+  
+  // Gemini API State
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiResponse, setAiResponse] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Gemini API Integration with Exponential Backoff
+  const callGemini = async (prompt) => {
+    const apiKey = ""; // Diset otomatis oleh environment
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+    
+    setIsLoading(true);
+    setError(null);
+    setAiResponse('');
+
+    const systemPrompt = "Anda adalah asisten kreatif untuk Nadisya, seorang penari Jaipong dan desainer grafis. Berikan jawaban yang inspiratif, sopan, dan berwawasan seni budaya Sunda atau desain minimalis. Jawablah dalam bahasa Indonesia yang ramah.";
+
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      systemInstruction: { parts: [{ text: systemPrompt }] }
+    };
+
+    let delay = 1000;
+    for (let i = 0; i < 5; i++) {
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) throw new Error(`Error: ${response.status}`);
+
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        setAiResponse(text);
+        setIsLoading(false);
+        return;
+      } catch (err) {
+        if (i === 4) {
+          setError("Maaf, sepertinya AI sedang istirahat. Coba lagi nanti ya! ✨");
+          setIsLoading(false);
+        }
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay *= 2;
+      }
+    }
+  };
+
+  const generateIdea = () => {
+    const prompts = [
+      "Berikan ide konsep tari Jaipong modern yang menggabungkan elemen alam.",
+      "Saran palet warna pastel untuk desain moodboard bertema Musim Semi di Subang.",
+      "Apa filosofi mendalam dari gerakan tangan (nyawang) dalam tari Jaipong?",
+      "Berikan kutipan motivasi singkat tentang melestarikan budaya untuk anak muda."
+    ];
+    const randomPrompt = prompts[Math.floor(Math.random() * prompts.length)];
+    setAiPrompt(randomPrompt);
+    callGemini(randomPrompt);
+  };
+
+  const navItems = [
+    { id: 'home', label: 'Home', icon: <User size={18} /> },
+    { id: 'about', label: 'About', icon: <BookOpen size={18} /> },
+    { id: 'portfolio', label: 'Portfolio', icon: <Palette size={18} /> },
+    { id: 'contact', label: 'Contact', icon: <MessageCircle size={18} /> },
+  ];
+
+  const getImageUrl = (url) => {
+    if (url && url.includes('drive.google.com')) {
+      const id = url.split('/d/')[1]?.split('/')[0] || url.split('id=')[1];
+      return `https://lh3.googleusercontent.com/d/${id}`;
+    }
+    return url;
+  };
+
+  const images = {
+    profile: "https://drive.google.com/file/d/1N0nj61K-wXsNZcIUfmVvSASTloq371Dk/view?usp=drivesdk",
+    tari: "https://drive.google.com/file/d/1N2Ndv9VO_UczNtaqBRkQuJjpIHtH5znH/view?usp=drivesdk",
+    moodboard: "https://drive.google.com/file/d/1NGN88ws5kfYJg_Hvd395Kkv2_kzzJlBq/view?usp=drivesdk"
+  };
+
+  return (
+    <div className="min-h-screen font-sans text-slate-800 bg-[#fdfcf0]">
+      {/* Background Ornaments */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div className="absolute top-20 left-10 text-pink-200 opacity-40 animate-bounce" style={{ animationDuration: '3s' }}>🌸</div>
+        <div className="absolute top-40 right-20 text-green-200 opacity-40 animate-pulse" style={{ animationDuration: '4s' }}>🍃</div>
+        <div className="absolute bottom-40 left-1/4 text-yellow-200 opacity-40 animate-bounce" style={{ animationDuration: '5s' }}>✨</div>
+        <div className="absolute bottom-20 right-10 text-pink-200 opacity-40 animate-pulse" style={{ animationDuration: '6s' }}>🎀</div>
+      </div>
+
+      {/* Header */}
+      <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-white/80 backdrop-blur-md shadow-sm py-3' : 'bg-transparent py-6'}`}>
+        <div className="container mx-auto px-6 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 bg-gradient-to-br from-pink-300 to-green-300 rounded-full flex items-center justify-center text-white font-bold shadow-md">N</div>
+            <span className="font-semibold text-lg tracking-tight hidden sm:block">Nadisya Fadhia</span>
+          </div>
+          
+          <nav className="flex gap-1 md:gap-4 bg-white/40 backdrop-blur-sm p-1 rounded-full border border-white/50 shadow-inner">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setActiveSection(item.id);
+                  document.getElementById(item.id).scrollIntoView({ behavior: 'smooth' });
+                }}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
+                  activeSection === item.id 
+                    ? 'bg-gradient-to-r from-pink-200 to-green-200 text-slate-700 shadow-sm' 
+                    : 'hover:bg-white/50 text-slate-500'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section id="home" className="relative min-h-screen flex items-center pt-20 overflow-hidden">
+        <div className="container mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+          <div className="order-2 md:order-1 text-center md:text-left z-10">
+            <span className="inline-block px-4 py-1 rounded-full bg-pink-100 text-pink-600 text-sm font-semibold mb-4 animate-fade-in">
+              Selamat Datang! 👋✨
+            </span>
+            <h1 className="text-4xl md:text-6xl font-bold mb-4 leading-tight">
+              Nadisya <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-green-500">Fadhia</span> Syamsudin
+            </h1>
+            <p className="text-xl md:text-2xl text-slate-600 mb-6 font-medium">
+              Seni Tari & Tari Jaipong 💃🌺
+            </p>
+            <p className="italic text-slate-500 mb-8 max-w-md mx-auto md:mx-0 border-l-4 border-green-200 pl-4">
+              "Be like a star, beautiful to look at but impossible to catch." ⭐✨
+            </p>
+            <div className="flex flex-wrap justify-center md:justify-start gap-4">
+              <button 
+                onClick={() => document.getElementById('portfolio').scrollIntoView({ behavior: 'smooth' })}
+                className="px-8 py-3 bg-slate-800 text-white rounded-full font-semibold hover:bg-slate-700 transition-all shadow-lg hover:-translate-y-1"
+              >
+                Lihat Portofolio
+              </button>
+              <button 
+                onClick={() => document.getElementById('ai-consultant').scrollIntoView({ behavior: 'smooth' })}
+                className="px-8 py-3 bg-white border-2 border-green-200 text-slate-700 rounded-full font-semibold hover:bg-green-50 transition-all shadow-sm flex items-center gap-2"
+              >
+                Tanya ✨ AI Consultant
+              </button>
+            </div>
+          </div>
+          
+          <div className="order-1 md:order-2 flex justify-center z-10">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-tr from-pink-200 to-green-200 rounded-3xl rotate-6 blur-2xl opacity-40 animate-pulse"></div>
+              <div className="relative w-64 h-64 md:w-80 md:h-80 rounded-3xl overflow-hidden border-8 border-white shadow-2xl rotate-1 hover:rotate-0 transition-transform duration-500 group">
+                <img 
+                  src={getImageUrl(images.profile)} 
+                  alt="Nadisya Fadhia Syamsudin" 
+                  className="w-full h-full object-cover"
+                  onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800'; }}
+                />
+              </div>
+              <div className="absolute -bottom-4 -right-4 bg-white p-3 rounded-2xl shadow-lg animate-bounce">
+                <Music className="text-pink-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* AI Culture & Art Consultant Section ✨ */}
+      <section id="ai-consultant" className="py-24 bg-gradient-to-br from-white to-pink-50/30 relative">
+        <div className="container mx-auto px-6">
+          <div className="max-w-4xl mx-auto bg-white rounded-[3rem] shadow-xl border border-pink-100 overflow-hidden">
+            <div className="p-8 md:p-12">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 bg-pink-100 rounded-2xl">
+                  <Sparkles className="text-pink-500" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold">AI Culture & Art Consultant ✨</h2>
+                  <p className="text-sm text-slate-500">Tanyakan filosofi tari atau minta inspirasi desain pada AI kami.</p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-6">
+                <div className="relative">
+                  <input 
+                    type="text" 
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
+                    placeholder="Contoh: Apa makna tari Jaipong bagi masyarakat Sunda?..."
+                    className="w-full px-6 py-4 rounded-2xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-200 transition-all"
+                  />
+                  <button 
+                    onClick={() => callGemini(aiPrompt)}
+                    disabled={isLoading || !aiPrompt}
+                    className="absolute right-3 top-3 p-2 bg-pink-400 text-white rounded-xl hover:bg-pink-500 disabled:opacity-50 transition-all"
+                  >
+                    {isLoading ? <Loader2 className="animate-spin" /> : <Send size={20} />}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button 
+                    onClick={generateIdea}
+                    className="px-4 py-2 text-xs font-bold bg-green-100 text-green-700 rounded-full hover:bg-green-200 transition-colors flex items-center gap-2"
+                  >
+                    <RefreshCw size={14} /> ✨ Inspirasi Acak
+                  </button>
+                  <button onClick={() => { setAiPrompt("Filosofi gerakan Tari Jaipong"); callGemini("Filosofi gerakan Tari Jaipong"); }} className="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-600 rounded-full hover:bg-slate-200">💃 Filosofi Tari</button>
+                  <button onClick={() => { setAiPrompt("Ide palet warna pastel minimalis"); callGemini("Ide palet warna pastel minimalis"); }} className="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-600 rounded-full hover:bg-slate-200">🎨 Ide Warna</button>
+                </div>
+
+                {(aiResponse || isLoading || error) && (
+                  <div className="mt-4 p-6 rounded-[2rem] bg-pink-50/50 border border-pink-100 animate-fade-in">
+                    {isLoading ? (
+                      <div className="flex items-center gap-3 text-pink-500 font-medium">
+                        <Loader2 className="animate-spin" /> Menenun kata-kata indah...
+                      </div>
+                    ) : error ? (
+                      <div className="text-red-500 text-sm">{error}</div>
+                    ) : (
+                      <div className="text-slate-700 leading-relaxed italic text-sm md:text-base">
+                        "{aiResponse}"
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About Section */}
+      <section id="about" className="py-24 bg-white relative">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-2">Tentang Saya 🌸</h2>
+            <div className="w-20 h-1.5 bg-gradient-to-r from-pink-300 to-green-300 mx-auto rounded-full"></div>
+          </div>
+          
+          <div className="grid md:grid-cols-2 gap-16 items-start">
+            <div className="space-y-6">
+              <div className="p-6 bg-pink-50/50 rounded-3xl border border-pink-100 hover:shadow-md transition-shadow">
+                <h3 className="text-xl font-bold mb-3 flex items-center gap-2">
+                  <User className="text-pink-500" size={20} /> Profil & Latar Belakang
+                </h3>
+                <p className="text-slate-600 leading-relaxed text-justify">
+                  Saya merupakan siswa SMAN 1 Subang yang memiliki ketertarikan besar terhadap seni tari. Bagi saya, seni tari bukan sekadar kegiatan ekstrakurikuler, melainkan ruang untuk mengekspresikan perasaan, gagasan, dan nilai budaya yang saya pelajari.
+                </p>
+              </div>
+
+              <div className="p-6 bg-green-50/50 rounded-3xl border border-green-100 hover:shadow-md transition-shadow">
+                <h3 className="text-xl font-bold mb-3 flex items-center gap-2">
+                  <Star className="text-green-600" size={20} /> Minat & Tujuan
+                </h3>
+                <p className="text-slate-600 leading-relaxed">
+                  Minat saya terhadap Tari Jaipong mendorong saya untuk melanjutkan pendidikan di bidang seni tari agar dapat mengembangkan kemampuan serta memperdalam pemahaman nilai budaya tradisional. 💃🌿
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              <div className="relative pl-8 border-l-2 border-slate-100">
+                <h3 className="text-xl font-bold mb-6">Pendidikan 🎓</h3>
+                {[
+                  { title: "SMAN 1 Subang", period: "Sekarang", desc: "Aktif dalam SAKAS & Dewan Ambalan" },
+                  { title: "SMPN 2 Kalijati", period: "Lulus", desc: "Juara 1 FLS2N & Ketua Ekstrakurikuler Tari" },
+                  { title: "SDN Sudimampir", period: "Lulus", desc: "Awal mula mencintai seni tari" }
+                ].map((item, idx) => (
+                  <div key={idx} className="mb-8 relative">
+                    <div className="absolute -left-[41px] top-1 w-4 h-4 bg-white border-4 border-pink-300 rounded-full"></div>
+                    <h4 className="font-bold text-slate-800">{item.title}</h4>
+                    <span className="text-xs font-bold text-pink-400 uppercase tracking-wider">{item.period}</span>
+                    <p className="text-sm text-slate-500 mt-1">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Portfolio Section */}
+      <section id="portfolio" className="py-24 bg-[#fdfcf0]">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-2">Karya & Proyek 🌈</h2>
+            <div className="w-20 h-1.5 bg-gradient-to-r from-pink-300 to-green-300 mx-auto rounded-full mb-4"></div>
+            <p className="text-slate-500 italic">"Menari dengan hati, mendesain dengan imajinasi."</p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-10">
+            <div className="group bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100 flex flex-col">
+              <div className="aspect-[4/5] overflow-hidden relative">
+                <img 
+                  src={getImageUrl(images.tari)} 
+                  alt="Nadisya Menari Jaipong" 
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1547153760-18fc86324498?auto=format&fit=crop&w=800'; }}
+                />
+                <div className="absolute top-6 left-6 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-green-600 shadow-sm">
+                  Seni Tari 💃
+                </div>
+              </div>
+              <div className="p-10">
+                <h3 className="text-2xl font-bold mb-4 group-hover:text-green-600 transition-colors">Tari Jaipong 💃🌺</h3>
+                <p className="text-slate-600 mb-6 leading-relaxed text-justify text-sm">
+                  Tari tradisional khas Jawa Barat yang dinamis dan penuh ekspresi. Menampilkan karakter lincah budaya Sunda melalui perpaduan tari rakyat dan pencak silat.
+                </p>
+              </div>
+            </div>
+
+            <div className="group bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100 flex flex-col">
+              <div className="aspect-[4/5] overflow-hidden relative">
+                <img 
+                  src={getImageUrl(images.moodboard)} 
+                  alt="Moodboard Deco Karya Nadisya" 
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800'; }}
+                />
+                <div className="absolute top-6 left-6 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-pink-500 shadow-sm">
+                  Desain Grafis 🎨
+                </div>
+              </div>
+              <div className="p-10">
+                <h3 className="text-2xl font-bold mb-4 group-hover:text-pink-500 transition-colors">Moodboard Deco 🎨✨</h3>
+                <p className="text-slate-600 mb-6 leading-relaxed text-justify text-sm">
+                  Kumpulan visual dan elemen ide yang disusun untuk menggambarkan suasana atau tema tertentu melalui perpaduan warna dan tekstur yang harmonis.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Prestasi */}
+      <section className="py-24 bg-white">
+        <div className="container mx-auto px-6">
+          <div className="grid md:grid-cols-2 gap-16">
+            <div>
+              <h2 className="text-2xl font-bold mb-8 flex items-center gap-3">
+                <Award className="text-yellow-500" /> Prestasi 🏆
+              </h2>
+              <div className="space-y-4">
+                {[
+                  { title: "Juara 1 FLS2N Seni Tari", year: "2021", detail: "Kabupaten/SMP" },
+                  { title: "Juara 2 AKSARA V Tari Kelompok", year: "2023", detail: "Penampilan Kreatif" }
+                ].map((item, idx) => (
+                  <div key={idx} className="flex gap-4 items-center p-4 rounded-2xl border border-slate-50 hover:bg-pink-50/30 transition-colors">
+                    <div className="w-12 h-12 rounded-full bg-yellow-50 flex items-center justify-center flex-shrink-0 text-yellow-600">
+                      <Star size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-sm">{item.title}</h4>
+                      <p className="text-xs text-slate-500">{item.detail} • {item.year}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-bold mb-8 flex items-center gap-3">
+                <Users className="text-blue-500" /> Organisasi 🤝
+              </h2>
+              <div className="space-y-4">
+                {[
+                  { pos: "Bendahara", org: "SAKAS (Sanggar Karawitan Smansa)" },
+                  { pos: "Bimbingan Pengembangan", org: "DA (Dewan Ambalan)" }
+                ].map((item, idx) => (
+                  <div key={idx} className="flex gap-4 items-center p-4 rounded-2xl border border-slate-50 hover:bg-green-50/30 transition-colors">
+                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0 text-blue-600">
+                      <Users size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-sm">{item.pos}</h4>
+                      <p className="text-xs text-slate-500">{item.org}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section id="contact" className="py-24 relative overflow-hidden">
+        <div className="container mx-auto px-6 relative z-10 text-center">
+          <div className="max-w-2xl mx-auto">
+            <h2 className="text-3xl font-bold mb-4">Mari Terhubung! ✨</h2>
+            <p className="text-slate-500 mb-12">Hubungi saya untuk kolaborasi proyek seni berikutnya.</p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <a href="mailto:nadisya710@gmail.com" className="p-6 bg-white rounded-3xl shadow-sm hover:shadow-md transition-all border border-slate-100 group">
+                <Mail className="mx-auto mb-4 text-pink-400 group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-medium">Email</span>
+              </a>
+              <a href="https://wa.me/083869219938" className="p-6 bg-white rounded-3xl shadow-sm hover:shadow-md transition-all border border-slate-100 group">
+                <Phone className="mx-auto mb-4 text-green-400 group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-medium">WhatsApp</span>
+              </a>
+              <a href="https://instagram.com/_nad1sy4" target="_blank" className="p-6 bg-white rounded-3xl shadow-sm hover:shadow-md transition-all border border-slate-100 group">
+                <Instagram className="mx-auto mb-4 text-purple-400 group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-medium">Instagram</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="py-12 bg-white border-t border-slate-50">
+        <div className="container mx-auto px-6 text-center">
+          <p className="text-slate-400 text-sm">© 2026 Nadisya Fadhia Syamsudin 🎀</p>
+        </div>
+      </footer>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes fade-in {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+          animation: fade-in 1s ease forwards;
+        }
+        html {
+          scroll-behavior: smooth;
+        }
+      `}} />
+    </div>
+  );
+};
+
+export default App;
